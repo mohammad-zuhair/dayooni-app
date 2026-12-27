@@ -22,6 +22,8 @@ input,select,textarea{font-size:16px;line-height:1.5}
 .note{font-size:13px}
 @media(max-width:420px){h1{font-size:25px}.title{font-size:20px}.big{font-size:32px}}
 
+.hero .stat small{color:#64756b!important;font-weight:700;opacity:1}
+.hero .stat b{color:#18251d!important}
 *,:before,:after{font-family:"Meral Sans",Arial,sans-serif!important}
 </style></head><body><header><div class="brand"><img src="./icon.svg"><div><h1>ديوني</h1><small>خطوة صغيرة… وراحة أكبر 🌿</small></div></div></header><main>
 <section id="home"><div class="card" style="background:#edf7f0"><b>رتّب ديونك بكل بساطة</b><p class="muted">تابع دفعاتك وشوف تقدّمك خطوة بخطوة.</p></div><div class="card hero"><small>إجمالي المبالغ المتبقية</small><div class="big" id="remaining">0.00 د.أ</div><div class="grid"><div class="stat"><small>إجمالي المدفوع</small><b id="paid">0.00</b></div><div class="stat"><small>عدد الالتزامات</small><b id="count">0</b></div></div></div><div class="card"><div class="row"><b>تقدم السداد</b><b id="pct">0%</b></div><div class="bar" style="margin:12px 0"><i id="bar" style="width:0%"></i></div><small>إجمالي أصل الديون: <span id="original">0.00</span> د.أ</small></div><div class="title">أعلى الالتزامات</div><div class="card" id="top"><div class="empty">لا توجد التزامات بعد</div></div><button class="btn" style="width:100%" onclick="show('pay')">＋ تسجيل دفعة</button></section>
