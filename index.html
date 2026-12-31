@@ -99,17 +99,66 @@ const K='dayooni-v1';let db={debts:[],payments:[]};try{db=JSON.parse(localStorag
 function xmlEscape(v){return String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;')}
 function excelCell(v,style){const numeric=typeof v==='number'&&Number.isFinite(v);return '<Cell'+(style?' ss:StyleID="'+style+'"':'')+'><Data ss:Type="'+(numeric?'Number':'String')+'">'+xmlEscape(v??'')+'</Data></Cell>'}
 function excelSheet(name,headers,rows,widths=[]){const cols=widths.map(w=>'<Column ss:Width="'+w+'"/>').join('');const head='<Row ss:Height="28">'+headers.map(v=>excelCell(v,'Header')).join('')+'</Row>';const body=rows.map(row=>'<Row ss:AutoFitHeight="1">'+row.map((v,i)=>excelCell(v,typeof v==='number'?'Money':'Body')).join('')+'</Row>').join('');return '<Worksheet ss:Name="'+xmlEscape(name)+'"><Table>'+cols+head+body+'</Table><WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><DisplayRightToLeft/><FreezePanes/><FrozenNoSplit/><SplitHorizontal>1</SplitHorizontal><TopRowBottomPane>1</TopRowBottomPane></WorksheetOptions></Worksheet>'}
-function exportExcel(){
- const totalOriginal=db.debts.reduce((s,d)=>s+Number(d.original||0),0);
- const totalPaid=db.payments.reduce((s,p)=>s+Number(p.amount||0),0);
- const totalRemaining=db.debts.reduce((s,d)=>s+left(d),0);
- const percent=totalOriginal?totalPaid/totalOriginal*100:0;
- const summary=[['إجمالي أصل الديون',totalOriginal],['إجمالي المدفوع',totalPaid],['إجمالي المتبقي',totalRemaining],['نسبة السداد (%)',Number(percent.toFixed(2))],['عدد الالتزامات',db.debts.length],['عدد الدفعات',db.payments.length]];
- const debts=db.debts.map(d=>[d.person||'',d.desc||'—',Number(d.original||0),Number(paid(d)),Number(left(d)),left(d)<=0?'مسدد':'قيد السداد']);
- const payments=db.payments.map(p=>{const d=db.debts.find(x=>(p.cloudDebtId&&x.cloudId&&String(p.cloudId)===String(x.cloudId))||(p.debtId!=null&&String(p.debtId)===String(x.id)));return[p.date||'',d?.person||p.debtName||'التزام غير محدد',d?.desc||'—',Number(p.amount||0),p.note||'']});
- const styles='<Styles><Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Center" ss:Horizontal="Right"/><Font ss:FontName="Arial" ss:Size="10"/></Style><Style ss:ID="Header"><Font ss:FontName="Arial" ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#315B50" ss:Pattern="Solid"/><Alignment ss:Horizontal="Right" ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="1" ss:Color="#24463D"/></Borders></Style><Style ss:ID="Body"><Font ss:FontName="Arial" ss:Size="10"/><Alignment ss:Horizontal="Right" ss:Vertical="Center"/></Style><Style ss:ID="Money"><Font ss:FontName="Arial" ss:Size="10"/><Alignment ss:Horizontal="Right"/><NumberFormat ss:Format="#,##0.00"/></Style></Styles>';
- const workbook='<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><DocumentProperties xmlns="urn:schemas-microsoft-com:office:office"><Title>تقرير ديوني</Title><Author>تطبيق ديوني</Author><Subject>ملخص الالتزامات والدفعات</Subject></DocumentProperties>'+styles+excelSheet('الملخص',['البند','القيمة'],summary,[230,140])+excelSheet('الالتزامات',['الشخص / الجهة','تفاصيل الالتزام','المبلغ الأصلي (د.أ)','المدفوع (د.أ)','المتبقي (د.أ)','الحالة'],debts,[150,170,125,120,120,100])+excelSheet('الدفعات',['التاريخ','الشخص / الجهة','تفاصيل الالتزام','المبلغ (د.أ)','ملاحظات'],payments,[110,150,170,120,220])+'</Workbook>';
- dl(new Blob([workbook],{type:'application/vnd.ms-excel;charset=utf-8'}),'dayooni-report.xls');
+async function exportExcel(){
+ try{
+  if(!window.XLSX){
+   await new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+    script.onload=resolve;
+    script.onerror=()=>reject(new Error('تعذر تحميل مكتبة إنشاء Excel. تحقق من اتصال الإنترنت ثم حاول مجدداً.'));
+    document.head.appendChild(script);
+   });
+  }
+  const totalOriginal=db.debts.reduce((s,d)=>s+Number(d.original||0),0);
+  const totalPaid=db.payments.reduce((s,p)=>s+Number(p.amount||0),0);
+  const totalRemaining=db.debts.reduce((s,d)=>s+left(d),0);
+  const percent=totalOriginal?totalPaid/totalOriginal*100:0;
+  const summary=[
+   ['تقرير ديوني',''],
+   ['البند','القيمة'],
+   ['إجمالي أصل الديون (د.أ)',totalOriginal],
+   ['إجمالي المدفوع (د.أ)',totalPaid],
+   ['إجمالي المتبقي (د.أ)',totalRemaining],
+   ['نسبة السداد (%)',Number(percent.toFixed(2))],
+   ['عدد الالتزامات',db.debts.length],
+   ['عدد الدفعات',db.payments.length]
+  ];
+  const debts=[
+   ['تقرير الالتزامات'],
+   ['الشخص / الجهة','تفاصيل الالتزام','المبلغ الأصلي (د.أ)','المدفوع (د.أ)','المتبقي (د.أ)','الحالة'],
+   ...db.debts.map(d=>[d.person||'',d.desc||'—',Number(d.original||0),Number(paid(d)),Number(left(d)),left(d)<=0?'مسدد':'قيد السداد'])
+  ];
+  const payments=[
+   ['سجل الدفعات'],
+   ['التاريخ','الشخص / الجهة','تفاصيل الالتزام','المبلغ (د.أ)','ملاحظات'],
+   ...db.payments.map(p=>{
+    const d=db.debts.find(x=>(p.cloudDebtId&&x.cloudId&&String(p.cloudDebtId)===String(x.cloudId))||(p.debtId!=null&&String(p.debtId)===String(x.id)));
+    return[p.date||'',d?.person||p.debtName||'التزام غير محدد',d?.desc||'—',Number(p.amount||0),p.note||''];
+   })
+  ];
+  const wb=XLSX.utils.book_new();
+  function addSheet(name,rows,widths,headerRow){
+   const ws=XLSX.utils.aoa_to_sheet(rows);
+   ws['!cols']=widths.map(w=>({wch:w}));
+   ws['!views']=[{RTL:true}];
+   for(let r=headerRow;r<rows.length;r++){
+    for(let c=0;c<rows[r].length;c++){
+     const cell=ws[XLSX.utils.encode_cell({r,c})];
+     if(cell&&typeof cell.v==='number'&&c>0)cell.z='#,##0.00';
+    }
+   }
+   XLSX.utils.book_append_sheet(wb,ws,name);
+  }
+  addSheet('الملخص',summary,[34,20],2);
+  addSheet('الالتزامات',debts,[24,28,20,18,18,18],2);
+  addSheet('الدفعات',payments,[16,24,28,18,32],2);
+  wb.Props={Title:'تقرير ديوني',Subject:'ملخص الالتزامات والدفعات',Author:'تطبيق ديوني'};
+  XLSX.writeFile(wb,'dayooni-report.xlsx',{compression:true});
+ }catch(error){
+  console.error(error);
+  alert('تعذر إنشاء ملف Excel: '+(error.message||'خطأ غير معروف'));
+ }
 }
 function csv(){let rows=[['الشخص','الالتزام','المبلغ','التاريخ','ملاحظات'],...db.payments.map(p=>{let d=db.debts.find(x=>x.id===p.debtId);return[d?.person,d?.desc,p.amount,p.date,p.note]})];dl(new Blob(['\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv;charset=utf-8'}),'dayooni-payments.csv')}function restore(e){let f=e.target.files[0];if(!f)return;let rd=new FileReader();rd.onload=()=>{try{let x=JSON.parse(rd.result);if(!Array.isArray(x.debts)||!Array.isArray(x.payments))throw 0;if(confirm('استبدال البيانات الحالية بالنسخة؟')){db=x;save();render();alert('تمت الاستعادة')}}catch(z){alert('ملف النسخة غير صالح')}e.target.value=''};rd.readAsText(f)}try{render();}catch(error){const box=document.getElementById("appError");if(box){box.style.display="block";box.textContent="تعذر عرض بيانات التطبيق: "+error.message;}console.error(error);}
 if(sb)sb.auth.getSession().then(({data})=>{if(data.session?.user){cloudUser=data.session.user;startCloud()}});
