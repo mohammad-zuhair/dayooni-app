@@ -1,4 +1,4 @@
-const CACHE="dayooni-cache-v41";
+const CACHE="dayooni-cache-v42";
 const FILES=["./","./index.html","./manifest.webmanifest","./icon.svg"];
 self.addEventListener("install",event=>{
   self.skipWaiting();
