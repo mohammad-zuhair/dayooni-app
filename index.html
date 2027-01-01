@@ -94,7 +94,7 @@ const K='dayooni-v1';let db={debts:[],payments:[]};try{db=JSON.parse(localStorag
  for(const p of db.payments){const m=months.find(x=>x.key===String(p.date||"").slice(0,7));if(m)m.amount+=Number(p.amount||0)}
  const maxMonth=Math.max(1,...months.map(m=>m.amount));
  $("monthlyAnalytics").innerHTML=db.payments.length?'<div class="chart-total">إجمالي آخر 6 أشهر <b>'+money(months.reduce((s,m)=>s+m.amount,0))+' د.أ</b></div><div class="month-chart">'+months.map(m=>'<div class="month-col"><span class="month-value">'+(m.amount?money(m.amount):"—")+'</span><div class="month-bar-wrap"><div class="month-bar" style="height:'+Math.max(m.amount?4:0,m.amount/maxMonth*100)+'%"></div></div><span class="month-label">'+safe(m.label)+'</span></div>').join("")+'</div>':'<div class="empty">لا توجد دفعات مسجلة لعرض الرسم الشهري</div>';
- const dated=[...db.payments].filter(p=>p.date&&/^\\d{4}-\\d{2}-\\d{2}$/.test(p.date)).sort((a,b)=>a.date.localeCompare(b.date));
+ const dated=[...db.payments].filter(p=>p.date&&/^\d{4}-\d{2}-\d{2}$/.test(p.date)).sort((a,b)=>a.date.localeCompare(b.date));
  if(dated.length){
   let running=0;const points=dated.map(p=>{running+=Number(p.amount||0);return{date:p.date,value:running}});
   const vals=points.map(p=>p.value),max=Math.max(1,...vals),w=320,h=150,pad=18;
